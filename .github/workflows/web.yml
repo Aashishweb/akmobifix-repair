@@ -35,6 +35,10 @@ jobs:
             # Let links inside the app open directly (GitHub Pages has no app routing).
             cp site/$app/index.html site/$app/404.html
           done
+          # Public pages that Google and others link to must answer 200, not the 404 fallback.
+          for page in privacy terms; do
+            mkdir -p site/customer/$page && cp site/customer/index.html site/customer/$page/index.html
+          done
           touch site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
