@@ -1,0 +1,32 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createClient } from '@supabase/supabase-js';
+
+const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
+const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+
+export const isConfigured = Boolean(url && key);
+
+// The publishable key is safe to ship in the app: the database rules decide who sees what.
+export const supabase = createClient(url ?? 'https://not-configured.invalid', key ?? 'not-configured', {
+  auth: {
+    storage: AsyncStorage,
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: false,
+  },
+});
+
+/** Private bucket for damage photos, pickup photos and the live bench camera. */
+export const MEDIA_BUCKET = 'repair-media';
+
+/** A short-lived link to a private photo. */
+export async function mediaUrl(path: string, seconds = 600): Promise<string | null> {
+  const { data } = await supabase.storage.from(MEDIA_BUCKET).createSignedUrl(path, seconds);
+  return data?.signedUrl ?? null;
+}
+
+/** Turns a Supabase error into a short message for an alert. */
+export function errorText(e: unknown): string {
+  if (e && typeof e === 'object' && 'message' in e) return String((e as { message: unknown }).message);
+  return String(e);
+}

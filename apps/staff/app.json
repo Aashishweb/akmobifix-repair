@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "AK Mobifix Staff",
+    "slug": "akmobifix-repair-staff",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0F3D91",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "in.akmobifix.repair.staff"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "AK Mobifix Staff uses photos for pickup records.",
+          "cameraPermission": "AK Mobifix Staff uses the camera for pickup photos and the live bench camera."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "AK Mobifix Staff uses the camera to stream the repair bench live to the customer."
+        }
+      ],
+      "expo-image"
+    ],
+    "scheme": "akmobifix-staff"
+  }
+}
