@@ -15,10 +15,13 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: colors.primary },
+        headerStyle: { backgroundColor: '#07142F' },
         headerTintColor: '#fff',
         headerTitleStyle: { fontWeight: '700' },
         tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: '#94A3B8',
+        tabBarLabelStyle: { fontWeight: '700', fontSize: 11 },
+        tabBarStyle: { borderTopColor: colors.border },
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >
