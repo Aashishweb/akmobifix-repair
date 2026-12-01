@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Linking, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 
 import { Button, Card, colors, Loading, Muted, Pill, Screen, Title } from '../../components/ui';
 import { rupees, shortDate } from '../../lib/format';
@@ -18,6 +18,7 @@ import {
 } from '../../lib/repair';
 import { mediaUrl, supabase } from '../../lib/supabase';
 import { must, useLoad } from '../../lib/useLoad';
+import { alert } from '../../components/dialog';
 
 /** Shows the newest bench camera frame, refreshing every 2 seconds while the repair is on. */
 function LiveView({ bookingId, liveAt }: { bookingId: number; liveAt: string | null }) {
@@ -122,19 +123,19 @@ export default function Tracker() {
     setBusy(true);
     const { error } = await supabase.rpc('repair_respond', { p_booking: bookingId, p_approve: approve });
     setBusy(false);
-    if (error) Alert.alert('Could not save', error.message);
+    if (error) alert('Could not save', error.message);
     reload();
   }
 
   function cancel() {
-    Alert.alert('Cancel this repair?', 'You can book again any time.', [
+    alert('Cancel this repair?', 'You can book again any time.', [
       { text: 'Keep it' },
       {
         text: 'Cancel repair',
         style: 'destructive',
         onPress: async () => {
           const { error } = await supabase.rpc('repair_cancel', { p_booking: bookingId, p_reason: 'Cancelled by customer' });
-          if (error) Alert.alert('Could not cancel', error.message);
+          if (error) alert('Could not cancel', error.message);
           reload();
         },
       },
@@ -143,7 +144,19 @@ export default function Tracker() {
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
-      <Stack.Screen options={{ title: b.booking_no }} />
+      <Stack.Screen
+        options={{
+          title: b.booking_no,
+          // Opened from a link or after booking: give a way home.
+          headerLeft: router.canGoBack()
+            ? undefined
+            : () => (
+                <Pressable onPress={() => router.replace('/')} style={{ paddingHorizontal: 12 }} accessibilityLabel="Home">
+                  <Ionicons name="home-outline" size={22} color="#fff" />
+                </Pressable>
+              ),
+        }}
+      />
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <View style={{ flex: 1 }}>

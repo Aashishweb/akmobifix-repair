@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { DialogHost } from '../components/dialog';
 import { Gate } from '../components/Gate';
 import { colors } from '../components/ui';
 import { CrewProvider } from '../lib/crew';
@@ -25,6 +26,7 @@ export default function RootLayout() {
             <Stack.Screen name="camera/[id]" options={{ headerShown: false }} />
           </Stack>
         </Gate>
+        <DialogHost />
       </CrewProvider>
     </SafeAreaProvider>
   );

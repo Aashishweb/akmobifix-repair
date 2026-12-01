@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { BottomBar, Card, Check, Chip, colors, Field, Loading, Muted, Screen, StepHeader, styles } from '../../components/ui';
 import { useBooking } from '../../lib/booking';
@@ -11,6 +11,7 @@ import { loadCatalog } from '../../lib/repair';
 import { useSession } from '../../lib/session';
 import { errorText, supabase } from '../../lib/supabase';
 import { useLoad } from '../../lib/useLoad';
+import { alert } from '../../components/dialog';
 
 /** Pickup time choices. null = as soon as possible (within 2 hours). */
 function slots(): { label: string; at: string | null }[] {
@@ -77,7 +78,7 @@ export default function Address() {
         if (match) setAreaId(match.id);
       }
     } catch (e) {
-      Alert.alert('Could not get your location', errorText(e));
+      alert('Could not get your location', errorText(e));
     }
     setLocating(false);
   }
@@ -112,12 +113,12 @@ export default function Address() {
     });
     setBusy(false);
     if (error) {
-      Alert.alert('Could not book', error.message);
+      alert('Could not book', error.message);
       return;
     }
     reset();
     router.dismissAll();
-    router.replace(`/repair/${id}`);
+    router.push(`/repair/${id}`);
   }
 
   if (!data) return <Loading />;

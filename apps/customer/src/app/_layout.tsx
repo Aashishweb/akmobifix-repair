@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { DialogHost } from '../components/dialog';
 import { colors, Muted, Title } from '../components/ui';
 import { BookingProvider } from '../lib/booking';
 import { isConfigured } from '../lib/supabase';
@@ -41,6 +42,7 @@ export default function RootLayout() {
           <Stack.Screen name="login" options={{ title: 'Log in', presentation: 'modal' }} />
           <Stack.Screen name="terms" options={{ title: 'Repair terms' }} />
         </Stack>
+        <DialogHost />
       </BookingProvider>
     </SafeAreaProvider>
   );

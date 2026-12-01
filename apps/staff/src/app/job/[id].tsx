@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Button, Card, Check, Chip, colors, Field, Loading, Muted, Pill, Screen, styles, Title } from '../../components/ui';
 import { useCrew } from '../../lib/crew';
@@ -11,6 +11,7 @@ import { addPhoto } from '../../lib/photos';
 import { JOB_SELECT, loadCatalog, rpc, STATUS_LABEL, type BookingEvent, type BookingItem, type Job } from '../../lib/repair';
 import { errorText, mediaUrl, supabase } from '../../lib/supabase';
 import { must, useLoad } from '../../lib/useLoad';
+import { alert } from '../../components/dialog';
 
 const CONDITION_LABEL: Record<string, string> = {
   dents: 'Dents on body',
@@ -93,14 +94,13 @@ export default function JobScreen() {
       after?.();
       await reload();
     } catch (e) {
-      Alert.alert('Could not save', errorText(e));
+      alert('Could not save', errorText(e));
     }
     setBusy(false);
   }
 
   async function snap() {
-    setBusy(true);
-    const p = await addPhoto(String(jobId), true);
+    const p = await addPhoto(String(jobId), true, () => setBusy(true));
     setBusy(false);
     if (p) setPhotos((x) => [...x, p]);
   }
