@@ -13,15 +13,17 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { FadeIn, PressScale } from './motion';
+
 export const colors = {
   primary: '#0F3D91',
   primarySoft: '#E8EEFA',
   accent: '#F59E0B',
-  bg: '#F4F6FA',
+  bg: '#F5F7FB',
   card: '#FFFFFF',
-  text: '#111827',
+  text: '#07142F',
   muted: '#6B7280',
-  border: '#E5E7EB',
+  border: '#E8ECF3',
   good: '#15803D',
   bad: '#B91C1C',
 };
@@ -79,13 +81,13 @@ export function Button({
   const bg = kind === 'primary' ? colors.primary : kind === 'danger' ? colors.bad : colors.primarySoft;
   const fg = kind === 'secondary' ? colors.primary : '#fff';
   return (
-    <Pressable
+    <PressScale
       onPress={onPress}
       disabled={busy || disabled}
-      style={({ pressed }) => [styles.button, { backgroundColor: bg, opacity: pressed || disabled ? 0.6 : 1 }]}
+      style={[styles.button, { backgroundColor: bg, opacity: disabled ? 0.5 : 1 }, kind === 'primary' && !disabled ? styles.lift : null]}
     >
       {busy ? <ActivityIndicator color={fg} /> : <Text style={[styles.buttonText, { color: fg }]}>{label}</Text>}
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -133,37 +135,42 @@ export function Empty({ text }: { text: string }) {
 
 export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  screenContent: { padding: 16, paddingBottom: 48, width: '100%', maxWidth: 980, alignSelf: 'center' },
+  screenContent: { padding: 18, paddingBottom: 48, width: '100%', maxWidth: 1100, alignSelf: 'center' },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 14,
-    padding: 14,
+    borderRadius: 20,
+    padding: 16,
     marginBottom: 12,
     borderWidth: 1,
     borderColor: colors.border,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.05,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
   },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text, marginBottom: 8 },
+  lift: { shadowColor: '#0F3D91', shadowOpacity: 0.28, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } },
+  title: { fontSize: 19, fontWeight: '900', color: colors.text, marginBottom: 8 },
   muted: { color: colors.muted, fontSize: 13 },
   label: { color: colors.muted, fontSize: 13, marginBottom: 4, fontWeight: '600' },
   input: {
     backgroundColor: '#fff',
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
     fontSize: 16,
     color: colors.text,
   },
-  button: { borderRadius: 12, paddingVertical: 13, paddingHorizontal: 16, alignItems: 'center', marginVertical: 4 },
-  buttonText: { fontSize: 16, fontWeight: '700' },
+  button: { borderRadius: 16, paddingVertical: 15, paddingHorizontal: 16, alignItems: 'center', marginVertical: 4 },
+  buttonText: { fontSize: 16, fontWeight: '800' },
   chip: {
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: '#fff',
     borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingHorizontal: 15,
+    paddingVertical: 8,
     marginRight: 8,
     marginBottom: 8,
   },
@@ -176,13 +183,17 @@ export const styles = StyleSheet.create({
 export function StepHeader({ step, total, title, hint }: { step: number; total: number; title: string; hint?: string }) {
   return (
     <View style={{ marginBottom: 14 }}>
-      <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 12, letterSpacing: 0.5 }}>
+      <Text style={{ color: colors.primary, fontWeight: '800', fontSize: 12, letterSpacing: 1 }}>
         STEP {step} OF {total}
       </Text>
-      <View style={{ height: 5, backgroundColor: colors.border, borderRadius: 3, marginTop: 6, overflow: 'hidden' }}>
-        <View style={{ width: `${(step / total) * 100}%`, height: 5, backgroundColor: colors.accent }} />
+      <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
+        {Array.from({ length: total }, (_, i) => (
+          <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i < step ? colors.accent : colors.border }} />
+        ))}
       </View>
-      <Text style={{ fontSize: 22, fontWeight: '900', color: colors.text, marginTop: 12 }}>{title}</Text>
+      <FadeIn from={10}>
+        <Text style={{ fontSize: 24, fontWeight: '900', color: colors.text, marginTop: 14, letterSpacing: -0.3 }}>{title}</Text>
+      </FadeIn>
       {hint ? <Text style={{ color: colors.muted, marginTop: 4 }}>{hint}</Text> : null}
     </View>
   );
@@ -205,7 +216,7 @@ export function BottomBar({
   amount?: string;
 }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingBottom: 20, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.border }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingBottom: 20, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: colors.border, shadowColor: '#0F172A', shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: -6 } }}>
       {amount ? (
         <View>
           <Text style={{ color: colors.muted, fontSize: 12 }}>{amountLabel ?? 'Estimate'}</Text>
