@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "AK Mobifix Repair",
+    "slug": "akmobifix-repair",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0F3D91",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "in.akmobifix.repair"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "AK Mobifix uses your photos so you can show us the damage.",
+          "cameraPermission": "AK Mobifix uses the camera so you can show us the damage."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "AK Mobifix uses your location to fill in your pickup address."
+        }
+      ],
+      "expo-image"
+    ],
+    "scheme": "akmobifix-repair"
+  }
+}
