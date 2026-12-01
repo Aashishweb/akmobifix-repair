@@ -41,6 +41,9 @@ export default function Account() {
         <Pressable onPress={() => router.push('/terms')}>
           <Text style={{ color: colors.primary, fontWeight: '700', marginTop: 8 }}>Repair terms and warranty ›</Text>
         </Pressable>
+        <Pressable onPress={() => router.push('/privacy')}>
+          <Text style={{ color: colors.primary, fontWeight: '700', marginTop: 8 }}>Privacy policy ›</Text>
+        </Pressable>
       </Card>
     </Screen>
   );

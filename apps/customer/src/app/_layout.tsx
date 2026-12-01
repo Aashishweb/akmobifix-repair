@@ -43,6 +43,7 @@ export default function RootLayout() {
           <Stack.Screen name="repair/[id]" options={{ title: 'Your repair' }} />
           <Stack.Screen name="login" options={{ title: 'Log in', presentation: 'modal' }} />
           <Stack.Screen name="terms" options={{ title: 'Repair terms' }} />
+          <Stack.Screen name="privacy" options={{ title: 'Privacy policy' }} />
         </Stack>
         <DialogHost />
       </BookingProvider>
