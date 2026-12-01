@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { FadeIn, PressScale } from '../../components/motion';
 import { Button, Card, colors, Screen, StepHeader, styles } from '../../components/ui';
 import { useBooking } from '../../lib/booking';
 import type { Brand } from '../../lib/repair';
@@ -63,14 +64,17 @@ export default function PickPhone() {
       <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text, marginTop: 18, marginBottom: 10 }}>Brands</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {(data ?? []).map((b, i) => (
-          <Pressable
-            key={b.id}
-            onPress={() => router.push(`/book/brand/${b.id}`)}
-            style={({ pressed }) => ({ width: '31%', aspectRatio: 1.15, backgroundColor: TINT[i % TINT.length], borderRadius: 16, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}
-          >
-            <Text style={{ fontSize: 24, fontWeight: '900', color: colors.primary }}>{b.name.slice(0, 1)}</Text>
-            <Text style={{ fontWeight: '700', color: colors.text, marginTop: 2 }}>{b.name}</Text>
-          </Pressable>
+          <FadeIn key={b.id} delay={Math.min(i, 12) * 30} from={10} style={{ width: '31%', flexGrow: 1 }}>
+            <PressScale
+              onPress={() => router.push(`/book/brand/${b.id}`)}
+              style={{ aspectRatio: 1.15, backgroundColor: '#fff', borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border }}
+            >
+              <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: TINT[i % TINT.length], alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 20, fontWeight: '900', color: colors.primary }}>{b.name.slice(0, 1)}</Text>
+              </View>
+              <Text style={{ fontWeight: '800', color: colors.text, marginTop: 8 }}>{b.name}</Text>
+            </PressScale>
+          </FadeIn>
         ))}
       </View>
 
