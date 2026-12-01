@@ -2,6 +2,7 @@ name: Web apps
 # Builds the Customer and Admin apps for the browser and publishes them on GitHub Pages:
 #   https://aashishweb.github.io/akmobifix-repair/customer/
 #   https://aashishweb.github.io/akmobifix-repair/admin/
+#   https://aashishweb.github.io/akmobifix-repair/staff/
 on:
   push:
     branches: [main]
@@ -29,7 +30,7 @@ jobs:
         run: |
           mkdir -p site
           cp web/index.html site/index.html
-          for app in customer admin; do
+          for app in customer admin staff; do
             (cd apps/$app && npm ci && npx expo export --platform web --output-dir ../../site/$app)
             # Let links inside the app open directly (GitHub Pages has no app routing).
             cp site/$app/index.html site/$app/404.html
