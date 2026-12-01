@@ -1,0 +1,49 @@
+name: Web apps
+# Builds the Customer and Admin apps for the browser and publishes them on GitHub Pages:
+#   https://aashishweb.github.io/akmobifix-repair/customer/
+#   https://aashishweb.github.io/akmobifix-repair/admin/
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+env:
+  # Public values (the publishable key is meant to be in the app).
+  EXPO_PUBLIC_SUPABASE_URL: https://sbjaiwvlzqkalwohetzp.supabase.co
+  EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_kzyWy2U2YZ_-AOY4lBAEVQ_ln3JyK2W
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build
+        run: |
+          mkdir -p site
+          cp web/index.html site/index.html
+          for app in customer admin; do
+            (cd apps/$app && npm ci && npx expo export --platform web --output-dir ../../site/$app)
+            # Let links inside the app open directly (GitHub Pages has no app routing).
+            cp site/$app/index.html site/$app/404.html
+          done
+          touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

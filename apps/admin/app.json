@@ -28,6 +28,9 @@
       "expo-router",
       "expo-image"
     ],
-    "scheme": "akmobifix-admin"
+    "scheme": "akmobifix-admin",
+    "experiments": {
+      "baseUrl": "/akmobifix-repair/admin"
+    }
   }
 }
