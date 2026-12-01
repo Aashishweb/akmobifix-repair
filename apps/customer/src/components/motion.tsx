@@ -16,12 +16,20 @@ export function FadeIn({ children, delay = 0, from = 16, style }: { children: Re
   );
 }
 
-/** A pressable that shrinks a little under the finger. */
-export function PressScale({ children, style, ...props }: PressableProps & { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+/**
+ * A pressable that shrinks a little under the finger.
+ * `style` is the look; `outerStyle` is for flex sizing (flex, flexBasis, minWidth) in a row.
+ */
+export function PressScale({
+  children,
+  style,
+  outerStyle,
+  ...props
+}: PressableProps & { children: ReactNode; style?: StyleProp<ViewStyle>; outerStyle?: StyleProp<ViewStyle> }) {
   const s = useRef(new Animated.Value(1)).current;
   const to = (value: number) => Animated.spring(s, { toValue: value, useNativeDriver: native, speed: 40, bounciness: 6 }).start();
   return (
-    <Pressable {...props} onPressIn={() => to(0.96)} onPressOut={() => to(1)}>
+    <Pressable {...props} style={outerStyle} onPressIn={() => to(0.96)} onPressOut={() => to(1)}>
       <Animated.View style={[style, { transform: [{ scale: s }] }]}>{children}</Animated.View>
     </Pressable>
   );

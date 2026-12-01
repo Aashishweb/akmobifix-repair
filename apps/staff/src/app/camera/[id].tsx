@@ -38,8 +38,9 @@ export default function BenchCamera() {
   // Stop by itself when the job leaves the bench.
   useEffect(() => {
     const t = setInterval(async () => {
-      const { data } = await supabase.from('repair_bookings').select('status').eq('id', jobId).single();
-      if (data && !['on_bench', 'awaiting_approval'].includes(data.status)) {
+      const { data, error } = await supabase.from('repair_bookings').select('status').eq('id', jobId).maybeSingle();
+      // The camera can only see jobs on the bench, so "no row" also means the repair is over.
+      if ((data && !['on_bench', 'awaiting_approval'].includes(data.status)) || (!data && !error)) {
         setLive(false);
         setProblem('This repair is finished. Camera stopped.');
       }

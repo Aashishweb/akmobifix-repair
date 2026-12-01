@@ -1,6 +1,9 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { INK, type IconName } from '../../components/kit';
+import { PressScale } from '../../components/motion';
 import { Button, Card, Chip, colors, Field, Muted, Pill, Screen, Title } from '../../components/ui';
 import { ask, say } from '../../lib/notify';
 import { errorText, supabase } from '../../lib/supabase';
@@ -9,6 +12,8 @@ import { must, useLoad } from '../../lib/useLoad';
 type Role = 'technician' | 'rider' | 'camera';
 interface Crew { user_id: string; name: string; phone: string | null; email: string | null; role: Role; active: boolean }
 const ROLE: Record<Role, string> = { technician: 'Technician', rider: 'Pickup and delivery', camera: 'Bench camera phone' };
+const ROLE_ICON: Record<Role, IconName> = { technician: 'construct', rider: 'bicycle', camera: 'videocam' };
+const GROUP: Record<Role, string> = { technician: 'Technicians', rider: 'Riders', camera: 'Bench cameras' };
 
 export default function CrewScreen() {
   const [name, setName] = useState('');
@@ -55,18 +60,41 @@ export default function CrewScreen() {
         </View>
         <Button label="Add" onPress={add} busy={busy} disabled={!(phone.includes('@') || phone.replace(/\D/g, '').length >= 10)} />
       </Card>
-      {(data ?? []).map((c) => (
-        <Card key={c.user_id} style={{ opacity: c.active ? 1 : 0.55 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: '900', fontSize: 16, color: colors.text }}>{c.name}</Text>
-              <Muted>{c.email || c.phone}</Muted>
+      {(['technician', 'rider', 'camera'] as Role[]).map((r) => {
+        const list = (data ?? []).filter((c) => c.role === r);
+        if (!list.length) return null;
+        return (
+          <Card key={r}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+              <Ionicons name={ROLE_ICON[r]} size={18} color={colors.primary} />
+              <Text style={{ fontWeight: '900', fontSize: 16, color: colors.text, flex: 1 }}>{GROUP[r]}</Text>
+              <Pill text={`${list.filter((c) => c.active).length} active`} tone="gray" />
             </View>
-            <Pill text={ROLE[c.role]} tone={c.active ? 'blue' : 'gray'} />
-          </View>
-          <Button label={c.active ? 'Remove access' : 'Give access again'} kind="secondary" onPress={() => toggle(c)} />
-        </Card>
-      ))}
+            {list.map((c, i) => (
+              <View
+                key={c.user_id}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border, opacity: c.active ? 1 : 0.55 }}
+              >
+                <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c.active ? INK : '#94A3B8', alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ color: '#fff', fontWeight: '900' }}>{c.name.trim().charAt(0).toUpperCase()}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontWeight: '800', fontSize: 15, color: colors.text }}>{c.name}</Text>
+                  <Muted>{c.email || c.phone}</Muted>
+                </View>
+                {!c.active ? <Pill text="No access" tone="gray" /> : null}
+                <PressScale
+                  onPress={() => toggle(c)}
+                  accessibilityRole="button"
+                  style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: c.active ? '#FCA5A5' : colors.primary, backgroundColor: c.active ? '#fff' : colors.primarySoft }}
+                >
+                  <Text style={{ color: c.active ? colors.bad : colors.primary, fontWeight: '800', fontSize: 13 }}>{c.active ? 'Remove access' : 'Give access again'}</Text>
+                </PressScale>
+              </View>
+            ))}
+          </Card>
+        );
+      })}
     </Screen>
   );
 }
