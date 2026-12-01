@@ -1,0 +1,9 @@
+node_modules/
+.expo/
+dist/
+.env
+.env.*
+supabase/seed.sql
+supabase/.temp/
+*.log
+!.env.example
