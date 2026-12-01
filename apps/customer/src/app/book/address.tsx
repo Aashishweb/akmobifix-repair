@@ -88,7 +88,7 @@ export default function Address() {
 
   async function book() {
     if (!session) {
-      router.push('/login');
+      router.push('/login?next=/book/address');
       return;
     }
     setBusy(true);

@@ -7,7 +7,7 @@ import { errorText, supabase } from '../../lib/supabase';
 import { must, useLoad } from '../../lib/useLoad';
 
 type Role = 'technician' | 'rider' | 'camera';
-interface Crew { user_id: string; name: string; phone: string | null; role: Role; active: boolean }
+interface Crew { user_id: string; name: string; phone: string | null; email: string | null; role: Role; active: boolean }
 const ROLE: Record<Role, string> = { technician: 'Technician', rider: 'Pickup and delivery', camera: 'Bench camera phone' };
 
 export default function CrewScreen() {
@@ -42,24 +42,25 @@ export default function CrewScreen() {
       <Card>
         <Title>Add a crew member</Title>
         <Muted>
-          1. They install the AK Mobifix Staff app and tap "Create an account" with their mobile number. 2. You add the same number here
-          with their job. For the bench camera, create an account on that phone and add it as Bench camera phone.
+          1. They open the AK Mobifix Staff app and tap "Continue with Google" (or create an account with their mobile number). 2. You
+          add the same Gmail or number here with their job. For the bench camera, sign in on that phone and add it as Bench camera
+          phone. Gmail is safer: Google has already checked it belongs to them.
         </Muted>
         <Field label="Name" value={name} onChangeText={setName} placeholder="e.g. Imran" />
-        <Field label="Mobile number they signed up with" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+        <Field label="Gmail or mobile number they signed in with" value={phone} onChangeText={setPhone} autoCapitalize="none" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {(Object.keys(ROLE) as Role[]).map((r) => (
             <Chip key={r} label={ROLE[r]} active={role === r} onPress={() => setRole(r)} />
           ))}
         </View>
-        <Button label="Add" onPress={add} busy={busy} disabled={phone.replace(/\D/g, '').length < 10} />
+        <Button label="Add" onPress={add} busy={busy} disabled={!(phone.includes('@') || phone.replace(/\D/g, '').length >= 10)} />
       </Card>
       {(data ?? []).map((c) => (
         <Card key={c.user_id} style={{ opacity: c.active ? 1 : 0.55 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '900', fontSize: 16, color: colors.text }}>{c.name}</Text>
-              <Muted>{c.phone}</Muted>
+              <Muted>{c.email || c.phone}</Muted>
             </View>
             <Pill text={ROLE[c.role]} tone={c.active ? 'blue' : 'gray'} />
           </View>

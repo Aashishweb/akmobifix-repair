@@ -3,11 +3,13 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DialogHost } from '../components/dialog';
+import { useGoogleReturn } from '../lib/google';
 import { Gate } from '../components/Gate';
 import { colors } from '../components/ui';
 import { AuthProvider } from '../lib/auth';
 
 export default function RootLayout() {
+  useGoogleReturn();
   return (
     <SafeAreaProvider>
       <AuthProvider>

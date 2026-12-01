@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 /** What the customer has chosen so far, kept while they go through the booking steps. */
 export interface Draft {
@@ -25,8 +25,26 @@ const empty: Draft = {
 
 const Ctx = createContext<{ draft: Draft; update: (patch: Partial<Draft>) => void; reset: () => void } | null>(null);
 
+// On the website, Google sign-in leaves the page and comes back. Keep the half-done booking for this tab.
+const SAVED = 'akr-booking-draft';
+function loadSaved(): Draft {
+  try {
+    const raw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(SAVED) : null;
+    return raw ? { ...empty, ...JSON.parse(raw) } : empty;
+  } catch {
+    return empty;
+  }
+}
+
 export function BookingProvider({ children }: { children: ReactNode }) {
-  const [draft, setDraft] = useState<Draft>(empty);
+  const [draft, setDraft] = useState<Draft>(loadSaved);
+  useEffect(() => {
+    try {
+      if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(SAVED, JSON.stringify(draft));
+    } catch {
+      /* private mode: nothing to keep */
+    }
+  }, [draft]);
   const value = useMemo(
     () => ({
       draft,

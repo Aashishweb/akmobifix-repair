@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Image, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { GoogleButton } from './GoogleButton';
 import { useAuth } from '../lib/auth';
 import { say } from '../lib/notify';
 import { phoneEmail, signUp, tenDigits } from '../lib/phoneLogin';
@@ -25,7 +26,10 @@ export function Gate({ children }: { children: ReactNode }) {
     return (
       <Centered>
         <Title>No access</Title>
-        <Muted>This account is not an admin of AK Mobifix Repair yet. Ask the owner to add you.</Muted>
+        <Muted>
+          {session.user.email?.endsWith('@customers.akmobifix.in') ? 'This account' : session.user.email} is not an admin of AK Mobifix
+          Repair yet. Ask the owner to add you.
+        </Muted>
         <View style={{ height: 16 }} />
         <Button label="Sign out" kind="secondary" onPress={() => supabase.auth.signOut()} />
       </Centered>
@@ -75,6 +79,7 @@ function Login() {
           <Text style={{ color: '#C7D6F5', marginTop: 4 }}>Repair bookings, prices and crew</Text>
         </View>
         <Card>
+          <GoogleButton />
           {signup ? <Field label="Your name" value={name} onChangeText={setName} /> : null}
           <Field label={signup ? 'Mobile number' : 'Mobile number or email'} value={email} onChangeText={setEmail} autoCapitalize="none" />
           <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry onSubmitEditing={signIn} />
