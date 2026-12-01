@@ -23,7 +23,9 @@ export const supabase = createClient(url ?? 'https://not-configured.invalid', ke
     storageKey: STORAGE_KEY,
     autoRefreshToken: true,
     persistSession: true,
+    // Google sign-in comes back with a one-time code; lib/google.ts trades it for a login.
     detectSessionInUrl: false,
+    flowType: 'pkce',
   },
 });
 

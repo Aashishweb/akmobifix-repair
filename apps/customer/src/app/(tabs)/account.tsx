@@ -18,14 +18,14 @@ export default function Account() {
         {session ? (
           <>
             <Title>{String(session.user.user_metadata?.name ?? 'My account')}</Title>
-            <Muted>Mobile {sessionPhone(session.user)}</Muted>
+            <Muted>{sessionPhone(session.user) ? `Mobile ${sessionPhone(session.user)}` : session.user.email}</Muted>
             <Button label="Log out" kind="secondary" onPress={() => supabase.auth.signOut()} />
           </>
         ) : (
           <>
             <Title>Log in</Title>
-            <Muted>Use your mobile number to book and track repairs.</Muted>
-            <Button label="Log in or create account" onPress={() => router.push('/login')} />
+            <Muted>Use Google or your mobile number to book and track repairs.</Muted>
+            <Button label="Log in or create account" onPress={() => router.push('/login?next=/account')} />
           </>
         )}
       </Card>

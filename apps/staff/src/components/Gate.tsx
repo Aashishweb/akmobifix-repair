@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Image, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { GoogleButton } from './GoogleButton';
 import { useCrew } from '../lib/crew';
 import { phoneEmail, sessionPhone, signUp, tenDigits } from '../lib/phoneLogin';
 import { isConfigured, supabase } from '../lib/supabase';
@@ -27,8 +28,9 @@ export function Gate({ children }: { children: ReactNode }) {
       <Centered>
         <Title>Waiting for the owner</Title>
         <Muted>
-          Your account is ready. Ask the owner to add mobile number {sessionPhone(session.user)} as technician, rider or bench camera
-          in the Admin app, then tap Check again.
+          Your account is ready. Ask the owner to add{' '}
+          {sessionPhone(session.user) ? `mobile number ${sessionPhone(session.user)}` : session.user.email} as technician, rider or
+          bench camera in the Admin app, then tap Check again.
         </Muted>
         <View style={{ height: 16 }} />
         <Button label="Check again" onPress={reload} />
@@ -81,6 +83,7 @@ function Login() {
         <Text style={{ color: '#C7D6F5', marginTop: 4 }}>Technician · Pickup and delivery · Bench camera</Text>
       </View>
       <Card>
+        <GoogleButton />
         {signup && <Field label="Your name" value={name} onChangeText={setName} />}
         <Field label="Mobile number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={14} />
         <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry />

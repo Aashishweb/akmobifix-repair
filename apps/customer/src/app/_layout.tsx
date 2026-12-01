@@ -4,11 +4,13 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DialogHost } from '../components/dialog';
+import { useGoogleReturn } from '../lib/google';
 import { colors, Muted, Title } from '../components/ui';
 import { BookingProvider } from '../lib/booking';
 import { isConfigured } from '../lib/supabase';
 
 export default function RootLayout() {
+  useGoogleReturn();
   if (!isConfigured) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}>

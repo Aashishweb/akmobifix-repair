@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signing in</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:600 16px system-ui,sans-serif;color:#07142F;background:#F4F6FA}</style>
+</head>
+<body>
+<p>Signing you in…</p>
+<script>
+// Google sends people back here. Keep the one-time code for the app, then go back to where they were,
+// so the code never sits in the app's address bar.
+(function () {
+  var q = new URLSearchParams(location.search);
+  var h = new URLSearchParams(location.hash.slice(1));
+  var code = q.get('code');
+  var err = q.get('error_description') || h.get('error_description');
+  var next = null;
+  try {
+    if (code) sessionStorage.setItem('akr-google-code', code);
+    if (err) sessionStorage.setItem('akr-google-error', err);
+    next = sessionStorage.getItem('akr-google-next');
+    sessionStorage.removeItem('akr-google-next');
+  } catch (e) {}
+  if (!next || next.indexOf(location.origin + '/') !== 0) next = location.pathname.replace(/google\.html$/, '');
+  location.replace(next);
+})();
+</script>
+</body>
+</html>

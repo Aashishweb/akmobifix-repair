@@ -27,7 +27,7 @@ export default function MyRepairs() {
         <Card>
           <Title>Your repairs show here</Title>
           <Muted>Log in with your mobile number to see and track your repairs.</Muted>
-          <Button label="Log in" onPress={() => router.push('/login')} />
+          <Button label="Log in" onPress={() => router.push('/login?next=/repairs')} />
         </Card>
       </Screen>
     );

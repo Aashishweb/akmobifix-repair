@@ -43,7 +43,7 @@ export default function Details() {
     if (!session) {
       alert('Log in to add photos', 'You can also skip photos and continue.', [
         { text: 'Skip' },
-        { text: 'Log in', onPress: () => router.push('/login') },
+        { text: 'Log in', onPress: () => router.push('/login?next=/book/details') },
       ]);
       return;
     }
