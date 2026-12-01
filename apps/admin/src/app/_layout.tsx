@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { DialogHost } from '../components/dialog';
 import { Gate } from '../components/Gate';
 import { colors } from '../components/ui';
 import { AuthProvider } from '../lib/auth';
@@ -24,6 +25,7 @@ export default function RootLayout() {
             <Stack.Screen name="booking/[id]" options={{ title: 'Booking' }} />
           </Stack>
         </Gate>
+        <DialogHost />
       </AuthProvider>
     </SafeAreaProvider>
   );

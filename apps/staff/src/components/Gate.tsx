@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { Alert, Image, Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useCrew } from '../lib/crew';
 import { phoneEmail, sessionPhone, signUp, tenDigits } from '../lib/phoneLogin';
 import { isConfigured, supabase } from '../lib/supabase';
 import { Button, Card, colors, Field, Loading, Muted, Title } from './ui';
+import { alert } from './dialog';
 
 /** Shows the login screen until an active crew member is signed in. */
 export function Gate({ children }: { children: ReactNode }) {
@@ -56,20 +57,20 @@ function Login() {
   const signup = mode === 'signup';
 
   async function submit() {
-    if (!/^[6-9]\d{9}$/.test(digits)) return Alert.alert('Enter your 10-digit mobile number');
-    if (password.length < 6) return Alert.alert('Password must be at least 6 characters');
-    if (signup && !name.trim()) return Alert.alert('Enter your name');
+    if (!/^[6-9]\d{9}$/.test(digits)) return alert('Enter your 10-digit mobile number');
+    if (password.length < 6) return alert('Password must be at least 6 characters');
+    if (signup && !name.trim()) return alert('Enter your name');
     setBusy(true);
     if (signup) {
       const problem = await signUp(digits, password, name.trim());
       if (problem) {
         setBusy(false);
-        return Alert.alert('Could not create account', problem);
+        return alert('Could not create account', problem);
       }
     }
     const { error } = await supabase.auth.signInWithPassword({ email: phoneEmail(digits), password });
     setBusy(false);
-    if (error) Alert.alert('Could not log in', /invalid/i.test(error.message) ? 'Mobile number or password is wrong.' : error.message);
+    if (error) alert('Could not log in', /invalid/i.test(error.message) ? 'Mobile number or password is wrong.' : error.message);
   }
 
   return (

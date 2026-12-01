@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Pressable, Text, View, type GestureResponderEvent } from 'react-native';
 
 import { Button, Card, colors, Muted, Screen, Title } from '../../components/ui';
 import { useBooking } from '../../lib/booking';
@@ -31,6 +31,17 @@ export default function Diagnose() {
   const { data } = useLoad(loadCatalog, [], 'catalog');
   const [answers, setAnswers] = useState<Record<string, 'yes' | 'no'>>({});
   const [touched, setTouched] = useState<Set<number>>(new Set());
+  const grid = useRef<React.ComponentRef<typeof View>>(null);
+  const area = useRef({ x: 0, y: 0, w: 1, h: 1 });
+  const pending = useRef<[number, number][] | null>(null);
+  function mark(px: number, py: number) {
+    const a = area.current;
+    const col = Math.floor(((px - a.x) / a.w) * COLS);
+    const row = Math.floor(((py - a.y) / a.h) * ROWS);
+    if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return;
+    const i = row * COLS + col;
+    setTouched((s) => (s.has(i) ? s : new Set(s).add(i)));
+  }
   const [testing, setTesting] = useState(false);
 
   const found = new Set<string>();
@@ -72,16 +83,39 @@ export default function Diagnose() {
 
       <Card>
         <Text style={{ fontWeight: '800', color: colors.text, fontSize: 16 }}>Touch test</Text>
-        <Muted>Use this on the phone that needs repair. Tap every box. Boxes that stay grey are not responding.</Muted>
+        <Muted>Use this on the phone that needs repair. Slide your finger over every box. Boxes that stay grey are not responding.</Muted>
         {!testing ? (
           <Button label="Start touch test" kind="secondary" onPress={() => setTesting(true)} />
         ) : (
           <>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10, borderRadius: 10, overflow: 'hidden' }}>
+            <View
+              ref={grid}
+              // Tap or slide a finger across the boxes; every box the finger passes turns green.
+              onStartShouldSetResponder={() => true}
+              onMoveShouldSetResponder={() => true}
+              onResponderTerminationRequest={() => false}
+              onResponderGrant={(e) => {
+                // The page may have scrolled since the last touch, so measure again. Points that arrive
+                // before the measurement is back are kept and marked once it is.
+                pending.current = [[e.nativeEvent.pageX, e.nativeEvent.pageY]];
+                grid.current?.measureInWindow((x: number, y: number, w: number, h: number) => {
+                  area.current = { x, y, w, h };
+                  const list = pending.current ?? [];
+                  pending.current = null;
+                  list.forEach(([px, py]) => mark(px, py));
+                });
+              }}
+              onResponderMove={(e: GestureResponderEvent) => {
+                const pt: [number, number] = [e.nativeEvent.pageX, e.nativeEvent.pageY];
+                if (pending.current) pending.current.push(pt);
+                else mark(pt[0], pt[1]);
+              }}
+              style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10, borderRadius: 10, overflow: 'hidden' }}
+            >
               {Array.from({ length: COLS * ROWS }, (_, i) => (
-                <Pressable
+                <View
                   key={i}
-                  onPressIn={() => setTouched((s) => new Set(s).add(i))}
+                  pointerEvents="none"
                   style={{ width: `${100 / COLS}%`, aspectRatio: 1, backgroundColor: touched.has(i) ? '#22C55E' : '#E5E7EB', borderWidth: 1, borderColor: '#fff' }}
                 />
               ))}
