@@ -20,7 +20,8 @@
       "package": "in.akmobifix.repair"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single"
     },
     "plugins": [
       "expo-router",
@@ -39,6 +40,9 @@
       ],
       "expo-image"
     ],
-    "scheme": "akmobifix-repair"
+    "scheme": "akmobifix-repair",
+    "experiments": {
+      "baseUrl": "/akmobifix-repair/customer"
+    }
   }
 }
