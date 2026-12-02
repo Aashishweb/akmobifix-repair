@@ -34,7 +34,7 @@ create temp table ids (k text primary key, v bigint);
 grant all on ids to authenticated, anon;
 
 select pg_temp.check('phone models loaded', (select count(*) from models) = 796 and (select count(*) from brands) = 18);
-select pg_temp.check('three launch areas', (select count(*) from repair_areas where active) = 3);
+select pg_temp.check('three launch areas', (select string_agg(name, ', ' order by sort_order) from repair_areas where active) = 'Indirapuram, Vaishali, Raj Nagar Extension');
 
 -- ---------------------------------------------------------------------------
 -- Visitor: can see prices and get an estimate, cannot book or see part cost.
@@ -230,6 +230,8 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000000f');
 select repair_advance((select v from ids where k = 'b1'), 'out_for_delivery');
 select pg_temp.fails('payment method needed',
   'select repair_handover((select v from ids where k = ''b1''), ''delivery'', (select lpad(v::text, 4, ''0'') from ids where k = ''delivery_code''))', 'paid');
+select pg_temp.fails('card not taken',
+  'select repair_handover((select v from ids where k = ''b1''), ''delivery'', (select lpad(v::text, 4, ''0'') from ids where k = ''delivery_code''), ''{}'', ''card'')', 'UPI or cash');
 select repair_handover((select v from ids where k = 'b1'), 'delivery', (select lpad(v::text, 4, '0') from ids where k = 'delivery_code'), '{}', 'upi');
 reset role;
 select pg_temp.check('delivered and paid', (select status = 'delivered' and payment_status = 'paid' and delivered_at is not null

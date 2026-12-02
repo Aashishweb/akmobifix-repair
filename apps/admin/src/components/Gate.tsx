@@ -14,6 +14,27 @@ import { Button, Card, colors, Field, Loading, Muted, Title } from './ui';
 
 /** Shows the login screen until an admin is signed in. */
 export function Gate({ children }: { children: ReactNode }) {
+  const { loading, session, admin, notice } = useAuth();
+  const uid = session?.user.id ?? null;
+  const open = isConfigured && !loading && !!session && !!admin && notice?.kind !== 'switched';
+  // Whose screens are open. The app stays mounted (just hidden) while the login or
+  // a notice shows, so the page and anything typed on it are never lost.
+  const [shownFor, setShownFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open || shownFor === uid) return;
+    if (shownFor) router.replace('/'); // a different person: start from home
+    setShownFor(uid);
+  }, [open, uid, shownFor]);
+  return (
+    <>
+      {open || shownFor ? <View style={{ flex: 1, display: open ? 'flex' : 'none' }}>{children}</View> : null}
+      <GateScreen />
+    </>
+  );
+}
+
+/** The login, waiting and notice screens (nothing when the app is open). */
+function GateScreen() {
   const { loading, session, admin, notice, clearNotice } = useAuth();
   const [goHome, setGoHome] = useState(false);
 
@@ -78,7 +99,7 @@ export function Gate({ children }: { children: ReactNode }) {
       </Centered>
     );
   }
-  return <>{children}</>;
+  return null;
 }
 
 function Centered({ children }: { children: ReactNode }) {

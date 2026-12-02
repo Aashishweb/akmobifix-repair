@@ -27,7 +27,7 @@ const STEPS: { icon: IconName; title: string; text: string }[] = [
   { icon: 'pricetags', title: 'See the price', text: 'Local, OEM or original parts.' },
   { icon: 'bicycle', title: 'We pick it up', text: 'Rider at your door in 2 hours.' },
   { icon: 'videocam', title: 'Watch the repair', text: 'Live, right in the app.' },
-  { icon: 'home', title: 'Back home, pay after', text: 'UPI, card or cash.' },
+  { icon: 'home', title: 'Back home, pay after', text: 'UPI or cash.' },
 ];
 
 const BRANDS = ['Samsung', 'Apple', 'Redmi', 'Vivo', 'Oppo', 'Realme', 'OnePlus', 'Poco', 'Motorola', 'iQOO', 'Nothing', 'Pixel'];
@@ -85,7 +85,7 @@ export default function Home() {
   const wide = width >= 900;
   const { reset } = useBooking();
   const { data } = useLoad(loadCatalog, [], 'catalog');
-  const areas = data?.areas.map((a) => a.name) ?? ['Indirapuram', 'Vaishali', 'Ramnagar Extension'];
+  const areas = data?.areas.map((a) => a.name) ?? ['Indirapuram', 'Vaishali', 'Raj Nagar Extension'];
   const whatsapp = data?.settings.whatsapp || BUSINESS.whatsapp;
   const fee = Number(data?.settings.visit_fee ?? 99);
   const freePickup = data ? data.settings.free_pickup : false;

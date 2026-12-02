@@ -31,7 +31,6 @@ const QC = ['Touch everywhere', 'Display, no lines', 'Front and back camera', 'S
 const PAY: { key: string; label: string; icon: IconName }[] = [
   { key: 'upi', label: 'UPI', icon: 'qr-code' },
   { key: 'cash', label: 'Cash', icon: 'cash' },
-  { key: 'card', label: 'Card', icon: 'card' },
 ];
 
 const SIZE = 96;
