@@ -40,7 +40,7 @@ select pg_temp.check('three launch areas', (select count(*) from repair_areas wh
 -- Visitor: can see prices and get an estimate, cannot book or see part cost.
 -- ---------------------------------------------------------------------------
 reset role;
-update repair_rates set part_cost = 500 where grade = 'local' and model_id is null and brand_id is null
+update repair_rates set part_cost = 500 where grade = 'local' and model_id is null and brand_id is null and level is null
    and issue_id = (select id from repair_issues where code = 'screen');
 insert into repair_rates (issue_id, grade, model_id, price)
 select i.id, 'local', m.id, 1999 from repair_issues i, models m join brands b on b.id = m.brand_id
@@ -49,7 +49,20 @@ insert into repair_rates (issue_id, grade, brand_id, price)
 select i.id, 'local', b.id, 1799 from repair_issues i, brands b where i.code = 'screen' and b.name = 'Samsung';
 insert into ids select 'a14', m.id from models m join brands b on b.id = m.brand_id where b.name = 'Samsung' and m.name = 'Galaxy A14';
 insert into ids select 'a15', m.id from models m join brands b on b.id = m.brand_id where b.name = 'Samsung' and m.name = 'Galaxy A15';
+insert into ids select 'a16', m.id from models m join brands b on b.id = m.brand_id where b.name = 'Samsung' and m.name = 'Galaxy A16';
 insert into ids select 'redmi', m.id from models m join brands b on b.id = m.brand_id where b.name = 'Redmi' and m.name = '9A';
+insert into ids select 'iphone', m.id from models m join brands b on b.id = m.brand_id where b.name = 'Apple' and m.name = 'iPhone 15 Pro';
+update models set price_level = null where id = (select v from ids where k = 'a16');
+
+select pg_temp.check('every listed phone has a price level', not exists (select 1 from models where price_level is null and id <> (select v from ids where k = 'a16')));
+select pg_temp.check('levels guessed from the name',
+  (select string_agg(b.name || ' ' || m.name || '=' || m.price_level, ', ' order by m.price_level)
+     from models m join brands b on b.id = m.brand_id
+    where (b.name, m.name) in (('Redmi', '9A'), ('Samsung', 'Galaxy A34 5G'), ('Samsung', 'Galaxy A54 5G'), ('Samsung', 'Galaxy S23'), ('Apple', 'iPhone 15 Pro')))
+  = 'Redmi 9A=1, Samsung Galaxy A34 5G=2, Samsung Galaxy A54 5G=3, Samsung Galaxy S23=4, Apple iPhone 15 Pro=5');
+insert into models (brand_id, name) select id, 'iPhone 18 Pro' from brands where name = 'Apple';
+select pg_temp.check('new model gets a level', (select price_level from models where name = 'iPhone 18 Pro') = 5);
+delete from models where name = 'iPhone 18 Pro';
 insert into ids select 'screen', id from repair_issues where code = 'screen';
 insert into ids select 'battery', id from repair_issues where code = 'battery';
 insert into ids select 'water', id from repair_issues where code = 'water';
@@ -62,11 +75,18 @@ select pg_temp.check('visitor sees issues and grades', (select count(*) from rep
 select pg_temp.fails('visitor cannot read part cost', 'select part_cost from repair_rates');
 select pg_temp.check('model price beats brand and default',
   (repair_estimate((select v from ids where k = 'a14'), jsonb_build_array(jsonb_build_object('issue_id', (select v from ids where k = 'screen'), 'grade', 'local'))) -> 'items' -> 0 ->> 'price')::numeric = 1999);
-select pg_temp.check('brand price beats default',
-  (repair_estimate((select v from ids where k = 'a15'), jsonb_build_array(jsonb_build_object('issue_id', (select v from ids where k = 'screen'), 'grade', 'local'))) -> 'items' -> 0 ->> 'price')::numeric = 1799);
-select pg_temp.check('default price, visit fee in total',
-  (select (e -> 'items' -> 0 ->> 'price')::numeric = 1499 and (e ->> 'total')::numeric = 1499 + 99
+select pg_temp.check('level price beats brand price',
+  (repair_estimate((select v from ids where k = 'a15'), jsonb_build_array(jsonb_build_object('issue_id', (select v from ids where k = 'screen'), 'grade', 'local'))) -> 'items' -> 0 ->> 'price')::numeric = 1199);
+select pg_temp.check('brand price for a model without a level',
+  (repair_estimate((select v from ids where k = 'a16'), jsonb_build_array(jsonb_build_object('issue_id', (select v from ids where k = 'screen'), 'grade', 'local'))) -> 'items' -> 0 ->> 'price')::numeric = 1799);
+select pg_temp.check('budget phone price, free pickup offer in total',
+  (select (e -> 'items' -> 0 ->> 'price')::numeric = 1199 and (e ->> 'total')::numeric = 1199 and (e ->> 'visit_fee')::numeric = 0
+          and (e ->> 'visit_fee_regular')::numeric = 99 and (e ->> 'free_pickup')::boolean
      from repair_estimate((select v from ids where k = 'redmi'), jsonb_build_array(jsonb_build_object('issue_id', (select v from ids where k = 'screen'), 'grade', 'local'))) e));
+select pg_temp.check('costly phone costs more',
+  (repair_estimate((select v from ids where k = 'iphone'), jsonb_build_array(jsonb_build_object('issue_id', (select v from ids where k = 'screen'), 'grade', 'original'))) -> 'items' -> 0 ->> 'price')::numeric = 24999);
+select pg_temp.check('phone not in the list gets the default price',
+  (repair_estimate(null, jsonb_build_array(jsonb_build_object('issue_id', (select v from ids where k = 'screen'), 'grade', 'local'))) -> 'items' -> 0 ->> 'price')::numeric = 1499);
 select pg_temp.check('issue without grades ignores grade',
   (select e -> 'items' -> 0 ->> 'grade' is null and (e -> 'items' -> 0 ->> 'price')::numeric = 499
      from repair_estimate(null, jsonb_build_array(jsonb_build_object('issue_id', (select v from ids where k = 'water'), 'grade', 'original'))) e));
@@ -95,13 +115,13 @@ select pg_temp.fails('terms must be accepted', 'select book_repair((select p fro
 select pg_temp.fails('area must be served', 'select book_repair((select p from req) || ''{"area_id": 999}'')', 'area');
 select pg_temp.fails('needs a problem', 'select book_repair((select p from req) || ''{"items": []}'')', 'problem');
 insert into ids select 'b1', book_repair((select p from req));
-select pg_temp.check('booking total = items + visit fee', (select total from repair_bookings where id = (select v from ids where k = 'b1')) = 1999 + 1199 + 99);
+select pg_temp.check('booking total = items, pickup free', (select total = 1999 + 999 and visit_fee = 0 from repair_bookings where id = (select v from ids where k = 'b1')));
 select pg_temp.check('model name filled in by database', (select model_text from repair_bookings where id = (select v from ids where k = 'b1')) = 'Samsung Galaxy A14');
 select pg_temp.check('phone cleaned to 10 digits', (select customer_phone from repair_bookings where id = (select v from ids where k = 'b1')) = '9800000001');
 select pg_temp.check('customer sees own codes', (select count(*) from repair_codes) = 1);
 select pg_temp.check('first event logged', (select count(*) from repair_events where booking_id = (select v from ids where k = 'b1')) = 1);
 update repair_bookings set total = 1;
-select pg_temp.check('customer cannot change bookings directly', (select total from repair_bookings where id = (select v from ids where k = 'b1')) = 3297);
+select pg_temp.check('customer cannot change bookings directly', (select total from repair_bookings where id = (select v from ids where k = 'b1')) = 2998);
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000d');
 select pg_temp.check('other customer sees nothing', (select count(*) from repair_bookings) = 0 and (select count(*) from repair_codes) = 0);
@@ -130,6 +150,27 @@ set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
 select repair_respond((select v from ids where k = 'b1'), true);
 select pg_temp.check('customer accepted the quote', (select status = 'confirmed' from repair_bookings where id = (select v from ids where k = 'b1')));
+select pg_temp.fails('customer cannot change the price at the door',
+  'select repair_doorstep_price((select v from ids where k = ''b1''), ''[{"issue_id": 1, "price": 1}]'', ''cheaper'')', 'not found');
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Rider checks the phone at the door and changes the price
+-- ---------------------------------------------------------------------------
+create temp table newprice as select jsonb_build_array(
+  jsonb_build_object('issue_id', (select v from ids where k = 'screen'), 'grade', 'original', 'price', 2199)) as items;
+grant select on newprice to authenticated;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000f');
+select pg_temp.fails('reason needed for a new price', 'select repair_doorstep_price((select v from ids where k = ''b1''), (select items from newprice), '' '')', 'why');
+select repair_doorstep_price((select v from ids where k = 'b1'), (select items from newprice), 'Needs the original screen');
+select pg_temp.check('new price saved with the old one',
+  (select total = 2199 and price_changed_from = 1899 and price_change_note = 'Needs the original screen' and status = 'confirmed'
+     from repair_bookings where id = (select v from ids where k = 'b1')));
+select pg_temp.check('price change logged for the customer',
+  (select note like 'Price changed at your door from ₹1899 to ₹2199.%' from repair_events where booking_id = (select v from ids where k = 'b1') and status = 'price_changed'));
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000e');
+select pg_temp.fails('technician cannot change the door price', 'select repair_doorstep_price((select v from ids where k = ''b1''), (select items from newprice), ''x'')', 'not found');
 reset role;
 
 -- ---------------------------------------------------------------------------
@@ -150,6 +191,7 @@ select pg_temp.fails('photos needed at pickup',
 select repair_handover((select v from ids where k = 'b1'), 'pickup', (select lpad(v::text, 4, '0') from ids where k = 'pickup_code'),
                        array['1/front.jpg', '1/back.jpg']);
 select pg_temp.check('picked up', (select status = 'picked_up' from repair_bookings where id = (select v from ids where k = 'b1')));
+select pg_temp.fails('price fixed once picked up', 'select repair_doorstep_price((select v from ids where k = ''b1''), (select items from newprice), ''more'')', 'only at the door');
 select pg_temp.fails('rider cannot start the repair', 'select repair_advance((select v from ids where k = ''b1''), ''on_bench'')', 'cannot');
 reset role;
 
@@ -174,7 +216,7 @@ set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
 select pg_temp.check('customer sees extra work', (select count(*) from repair_items where booking_id = (select v from ids where k = 'b1') and approved is null) = 1);
 select repair_respond((select v from ids where k = 'b1'), true);
-select pg_temp.check('extra work added to the bill', (select status = 'on_bench' and total = 1899 + 1199 from repair_bookings where id = (select v from ids where k = 'b1')));
+select pg_temp.check('extra work added to the bill', (select status = 'on_bench' and total = 2199 + 1199 from repair_bookings where id = (select v from ids where k = 'b1')));
 select pg_temp.fails('customer cannot cancel once picked up', 'select repair_cancel((select v from ids where k = ''b1''))', 'picked up');
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000e');
 select repair_advance((select v from ids where k = 'b1'), 'ready', 'QC passed');
@@ -192,7 +234,9 @@ select repair_handover((select v from ids where k = 'b1'), 'delivery', (select l
 reset role;
 select pg_temp.check('delivered and paid', (select status = 'delivered' and payment_status = 'paid' and delivered_at is not null
                                               from repair_bookings where id = (select v from ids where k = 'b1')));
-select pg_temp.check('full history kept', (select count(*) from repair_events where booking_id = (select v from ids where k = 'b1')) = 10);
+select pg_temp.check('full history kept', (select count(*) from repair_events where booking_id = (select v from ids where k = 'b1')) = 11);
+select pg_temp.check('GST invoice number at delivery',
+  (select invoice_no ~ '^AKR/[0-9]{2}-[0-9]{2}/0001$' and invoice_at is not null from repair_bookings where id = (select v from ids where k = 'b1')));
 
 -- ---------------------------------------------------------------------------
 -- Customer cancels before pickup; photos are private
@@ -201,7 +245,7 @@ set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
 insert into ids select 'b2', book_repair((select p from req));
 select repair_cancel((select v from ids where k = 'b2'), 'Changed my mind');
-select pg_temp.check('cancelled before pickup', (select status = 'cancelled' from repair_bookings where id = (select v from ids where k = 'b2')));
+select pg_temp.check('cancelled before pickup', (select status = 'cancelled' and invoice_no is null from repair_bookings where id = (select v from ids where k = 'b2')));
 select pg_temp.check('customer can read own photos', repair_media_ok((select v from ids where k = 'b1') || '/live.jpg', false));
 select pg_temp.check('customer can upload damage photos before booking', repair_media_ok('new/00000000-0000-0000-0000-00000000000c/x.jpg', true));
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000d');
