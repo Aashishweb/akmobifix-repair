@@ -11,6 +11,7 @@ import { Button, Card, Check, Chip, colors, Field, Loading, Muted, Pill, Screen,
 import { useCrew } from '../../lib/crew';
 import { rupees, shortDate } from '../../lib/format';
 import { addPhoto } from '../../lib/photos';
+import { useSticky } from '../../lib/sticky';
 import { JOB_SELECT, loadCatalog, rpc, STATUS_LABEL, type BookingEvent, type BookingItem, type Job } from '../../lib/repair';
 import { look, mapsUrl, stageIndex, STAGES, whatsappUrl } from '../../lib/stage';
 import { errorText, mediaUrl, supabase } from '../../lib/supabase';
@@ -85,9 +86,12 @@ export default function JobScreen() {
   const me = session?.user.id;
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
-  const [photos, setPhotos] = useState<string[]>([]);
+  // Ticks and photos already taken are remembered on this device, so a refresh or
+  // switching tabs never makes the crew start the checklist again.
+  const keep = me ? `akr-job-${me}-${jobId}` : null;
+  const [photos, setPhotos] = useSticky<string[]>(keep && `${keep}-photos`, []);
   const [pay, setPay] = useState<string | null>(null);
-  const [qc, setQc] = useState<Record<string, boolean>>({});
+  const [qc, setQc] = useSticky<Record<string, boolean>>(keep && `${keep}-qc`, {});
   const [extra, setExtra] = useState<{ issue: number | null; grade: string | null; price: string; note: string }>({ issue: null, grade: 'local', price: '', note: '' });
   const [showExtra, setShowExtra] = useState(false);
 
@@ -284,7 +288,7 @@ export default function JobScreen() {
                 label="Repair done, ready for delivery"
                 busy={busy}
                 disabled={qcDone !== QC.length}
-                onPress={() => act(() => rpc('repair_advance', { p_booking: jobId, p_status: 'ready', p_note: 'Repaired and tested: ' + QC.join(', ') }))}
+                onPress={() => act(() => rpc('repair_advance', { p_booking: jobId, p_status: 'ready', p_note: 'Repaired and tested: ' + QC.join(', ') }), () => setQc({}))}
               />
               <Hint text="Tick every check. If the phone does not have something, tick it too." />
             </NextStep>

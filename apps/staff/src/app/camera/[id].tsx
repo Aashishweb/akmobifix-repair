@@ -2,7 +2,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -36,17 +36,20 @@ export default function BenchCamera() {
   }, [jobId]);
 
   // Stop by itself when the job leaves the bench.
-  useEffect(() => {
-    const t = setInterval(async () => {
-      const { data, error } = await supabase.from('repair_bookings').select('status').eq('id', jobId).maybeSingle();
-      // The camera can only see jobs on the bench, so "no row" also means the repair is over.
-      if ((data && !['on_bench', 'awaiting_approval'].includes(data.status)) || (!data && !error)) {
-        setLive(false);
-        setProblem('This repair is finished. Camera stopped.');
-      }
-    }, 15_000);
-    return () => clearInterval(t);
+  const checkBench = useCallback(async () => {
+    const { data, error } = await supabase.from('repair_bookings').select('status').eq('id', jobId).maybeSingle();
+    // The camera can only see jobs on the bench, so "no row" also means the repair is over.
+    if ((data && !['on_bench', 'awaiting_approval'].includes(data.status)) || (!data && !error)) {
+      setLive(false);
+      setProblem('This repair is finished. Camera stopped.');
+      return false;
+    }
+    return true;
   }, [jobId]);
+  useEffect(() => {
+    const t = setInterval(checkBench, 15_000);
+    return () => clearInterval(t);
+  }, [checkBench]);
 
   useEffect(() => {
     if (!ready || !live) return;
@@ -63,12 +66,15 @@ export default function BenchCamera() {
         setSent((n) => n + 1);
         setProblem(null);
       } catch (e) {
-        setProblem(e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : 'Upload failed, retrying…');
+        // A refused upload usually means the repair just finished; check before retrying.
+        if (await checkBench()) {
+          setProblem(e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : 'Upload failed, retrying…');
+        }
       }
       busy.current = false;
     }, EVERY_MS);
     return () => clearInterval(t);
-  }, [ready, live, jobId]);
+  }, [ready, live, jobId, checkBench]);
 
   if (!perm) return <View style={{ flex: 1, backgroundColor: '#000' }} />;
   if (!perm.granted) {

@@ -5,6 +5,7 @@ import { Button, Card, Chip, colors, Field, Loading, Muted, Screen, Title } from
 import { useAuth } from '../../lib/auth';
 import { say } from '../../lib/notify';
 import { errorText, supabase } from '../../lib/supabase';
+import { signOutHere } from '../../lib/who';
 import { must, useLoad } from '../../lib/useLoad';
 
 interface Settings { visit_fee: number; whatsapp: string | null; phone: string | null; gstin: string | null; udyam_no: string | null }
@@ -98,7 +99,7 @@ export default function SettingsScreen() {
       <Card>
         <Text style={{ fontWeight: '800', color: colors.text }}>{admin?.name}</Text>
         <Muted>{session?.user.email} · {admin?.role === 'owner' ? 'Owner' : 'Manager'}</Muted>
-        <Button label="Sign out" kind="secondary" onPress={() => supabase.auth.signOut()} />
+        <Button label="Sign out" kind="secondary" onPress={() => signOutHere()} />
       </Card>
     </Screen>
   );

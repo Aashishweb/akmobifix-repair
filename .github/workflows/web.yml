@@ -32,9 +32,9 @@ jobs:
           cp web/index.html site/index.html
           for app in customer admin staff; do
             (cd apps/$app && npm ci && npx expo export --platform web --output-dir ../../site/$app)
-            # Let links inside the app open directly (GitHub Pages has no app routing).
-            cp site/$app/index.html site/$app/404.html
           done
+          # Let app pages survive a refresh or a shared link (GitHub Pages has no app routing).
+          scripts/pages-routing.sh site
           # Public pages that Google and others link to must answer 200, not the 404 fallback.
           for page in privacy terms; do
             mkdir -p site/customer/$page && cp site/customer/index.html site/customer/$page/index.html
