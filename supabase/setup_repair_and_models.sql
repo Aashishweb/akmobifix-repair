@@ -50,7 +50,7 @@ create table repair_areas (
 insert into repair_areas (name, pincodes, sort_order) values
   ('Indirapuram', '{201014}', 1),
   ('Vaishali', '{201010,201012}', 2),
-  ('Ramnagar Extension', '{}', 3);
+  ('Raj Nagar Extension', '{}', 3);
 
 -- Part quality the customer can pick. Warranty is for touch and function, not
 -- physical damage.
