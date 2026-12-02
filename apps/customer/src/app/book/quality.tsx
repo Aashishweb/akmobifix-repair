@@ -18,11 +18,11 @@ export default function Quality() {
     const est = await estimate(draft.modelId, combos);
     const price: Record<string, number | null> = {};
     est.items.forEach((l) => (price[`${l.issue_id}:${l.grade ?? ''}`] = l.price));
-    return { cat, chosen, price, visitFee: Number(est.visit_fee) };
+    return { cat, chosen, price, visitFee: Number(est.visit_fee), regularFee: Number(est.visit_fee_regular ?? est.visit_fee), free: !!est.free_pickup };
   }, [draft.modelId, draft.issues.join(',')]);
 
   if (!data) return error ? <Muted>{error}</Muted> : <Loading />;
-  const { cat, chosen, price, visitFee } = data;
+  const { cat, chosen, price, visitFee, regularFee, free } = data;
 
   const gradeOf = (issueId: number, hasGrades: boolean) => (hasGrades ? draft.grades[issueId] ?? 'local' : null);
   let total = visitFee;
@@ -36,7 +36,7 @@ export default function Quality() {
   return (
     <View style={{ flex: 1 }}>
       <Screen>
-        <StepHeader step={4} total={5} title="Choose part quality" hint={`Prices for ${draft.modelText}, GST included.`} />
+        <StepHeader step={4} total={5} title="Choose part quality" hint={`Estimated prices for ${draft.modelText}, GST included.`} />
         {chosen.map((i) => (
           <Card key={i.id}>
             <Text style={{ fontWeight: '900', color: colors.text, fontSize: 16, marginBottom: 8 }}>{i.name}</Text>
@@ -73,14 +73,21 @@ export default function Quality() {
           </Card>
         ))}
         <Card>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Muted>Doorstep pickup and drop</Muted>
-            <Text style={{ fontWeight: '700' }}>{rupees(visitFee)}</Text>
+            {free ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {regularFee ? <Text style={{ color: colors.muted, textDecorationLine: 'line-through' }}>{rupees(regularFee)}</Text> : null}
+                <Pill text="FREE · offer" tone="green" />
+              </View>
+            ) : (
+              <Text style={{ fontWeight: '700' }}>{rupees(visitFee)}</Text>
+            )}
           </View>
           <Muted>
             {unknown
               ? 'Some items need a check. We will send you the final price before any work starts.'
-              : 'This is your price. If the technician finds anything else, we ask you first.'}
+              : 'This is the estimated price for your model. Our rider checks the phone at your door and confirms the final price before taking it. If the technician finds anything else, we ask you first.'}
           </Muted>
         </Card>
       </Screen>

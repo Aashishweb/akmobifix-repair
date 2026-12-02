@@ -41,6 +41,7 @@ export default function RootLayout() {
           <Stack.Screen name="book/quality" options={{ title: 'Part quality and price' }} />
           <Stack.Screen name="book/address" options={{ title: 'Pickup' }} />
           <Stack.Screen name="repair/[id]" options={{ title: 'Your repair' }} />
+          <Stack.Screen name="bill/[id]" options={{ title: 'GST bill' }} />
           <Stack.Screen name="login" options={{ title: 'Log in', presentation: 'modal' }} />
           <Stack.Screen name="terms" options={{ title: 'Repair terms' }} />
           <Stack.Screen name="privacy" options={{ title: 'Privacy policy' }} />

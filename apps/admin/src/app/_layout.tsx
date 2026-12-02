@@ -27,6 +27,7 @@ export default function RootLayout() {
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="booking/[id]" options={{ title: 'Booking' }} />
+            <Stack.Screen name="bill/[id]" options={{ title: 'GST bill' }} />
           </Stack>
         </Gate>
         <DialogHost />

@@ -183,6 +183,21 @@ export default function Tracker() {
         ) : null}
       </Card>
 
+      {b.invoice_no ? (
+        <Card style={{ borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="receipt" size={22} color={colors.good} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: '900', fontSize: 16, color: colors.text }}>Your GST bill is ready</Text>
+              <Muted>Invoice {b.invoice_no} · {rupees(b.total)}</Muted>
+            </View>
+          </View>
+          <Button label="View GST bill" onPress={() => router.push(`/bill/${b.id}`)} />
+        </Card>
+      ) : null}
+
       {b.status === 'quoted' ? (
         <Card style={{ borderColor: colors.accent, borderWidth: 2 }}>
           <Title>Your price is ready</Title>
@@ -197,7 +212,7 @@ export default function Tracker() {
           ))}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}>
             <Text>Pickup and drop</Text>
-            <Text style={{ fontWeight: '700' }}>{rupees(b.visit_fee)}</Text>
+            <Text style={{ fontWeight: '700', color: Number(b.visit_fee) ? colors.text : colors.good }}>{Number(b.visit_fee) ? rupees(b.visit_fee) : 'FREE'}</Text>
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
             <Text style={{ fontWeight: '900', fontSize: 16 }}>Total</Text>
@@ -226,6 +241,21 @@ export default function Tracker() {
         </Card>
       ) : null}
 
+      {b.status === 'confirmed' && b.price_changed_at && b.price_changed_from !== null ? (
+        <Card style={{ borderColor: colors.accent, borderWidth: 2 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Ionicons name="alert-circle" size={22} color="#B45309" />
+            <Title>Price updated after checking your phone</Title>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginVertical: 6 }}>
+            <Text style={{ fontSize: 16, color: colors.muted, textDecorationLine: 'line-through' }}>{rupees(b.price_changed_from)}</Text>
+            <Text style={{ fontSize: 24, fontWeight: '900', color: colors.text }}>{rupees(b.total)}</Text>
+          </View>
+          {b.price_change_note ? <Text style={{ color: colors.text, marginBottom: 6 }}>Reason: {b.price_change_note}</Text> : null}
+          <Muted>The new items and prices are in the bill below. Give the pickup code to the rider only if you agree. If you don't, you can cancel at no cost.</Muted>
+        </Card>
+      ) : null}
+
       {codes && b.status === 'confirmed' ? (
         <CodeBox label="Pickup code" code={codes.pickup_code} hint="Tell this code to our rider only when they collect your phone." />
       ) : null}
@@ -237,7 +267,7 @@ export default function Tracker() {
 
       {b.status !== 'quoted' ? (
         <Card>
-          <Text style={{ fontWeight: '900', fontSize: 16, color: colors.text, marginBottom: 6 }}>Bill</Text>
+          <Text style={{ fontWeight: '900', fontSize: 16, color: colors.text, marginBottom: 6 }}>{b.status === 'delivered' ? 'Charges' : 'Price'}</Text>
           {items.map((i) => (
             <View key={i.id} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3, opacity: i.approved === false ? 0.45 : 1 }}>
               <Text style={{ flex: 1, textDecorationLine: i.approved === false ? 'line-through' : 'none' }}>
@@ -249,13 +279,20 @@ export default function Tracker() {
           ))}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>
             <Text>Pickup and drop</Text>
-            <Text style={{ fontWeight: '700' }}>{rupees(b.visit_fee)}</Text>
+            <Text style={{ fontWeight: '700', color: Number(b.visit_fee) ? colors.text : colors.good }}>{Number(b.visit_fee) ? rupees(b.visit_fee) : 'FREE'}</Text>
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 }}>
             <Text style={{ fontWeight: '900', fontSize: 16 }}>Total (GST included)</Text>
             <Text style={{ fontWeight: '900', fontSize: 16 }}>{rupees(b.total)}</Text>
           </View>
-          <Muted>{b.payment_status === 'paid' ? 'Paid. Thank you!' : 'Pay after you get your phone back (UPI or cash).'}</Muted>
+          <Muted>
+            {b.payment_status === 'paid'
+              ? 'Paid. Thank you!'
+              : b.status === 'booked' || b.status === 'confirmed'
+                ? 'Estimated price. Our rider checks the phone at your door and confirms the final price before taking it. Pay after you get your phone back (UPI or cash).'
+                : 'Pay after you get your phone back (UPI or cash).'}
+          </Muted>
+          {b.invoice_no ? <Button label="View GST bill" kind="secondary" onPress={() => router.push(`/bill/${b.id}`)} /> : null}
         </Card>
       ) : null}
 
