@@ -6,8 +6,12 @@ import { supabase } from './supabase';
 // Last result of each screen's load, kept for this app session. Coming back to
 // a screen shows it straight away and refreshes quietly in the background.
 const cache = new Map<string, unknown>();
-supabase.auth.onAuthStateChange((event) => {
-  if (event === 'SIGNED_OUT' || event === 'SIGNED_IN') cache.clear();
+// Forget it when the person changes (not on the quiet session refresh each time the tab comes back).
+let cacheFor: string | null | undefined;
+supabase.auth.onAuthStateChange((_event, session) => {
+  const uid = session?.user.id ?? null;
+  if (cacheFor !== undefined && uid !== cacheFor) cache.clear();
+  cacheFor = uid;
 });
 
 /**

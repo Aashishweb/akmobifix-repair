@@ -1,17 +1,29 @@
-import { useState, type ReactNode } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Image, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GoogleButton } from './GoogleButton';
 import { useAuth } from '../lib/auth';
 import { say } from '../lib/notify';
-import { phoneEmail, signUp, tenDigits } from '../lib/phoneLogin';
+import { phoneEmail, sessionPhone, signUp, tenDigits } from '../lib/phoneLogin';
 import { errorText, isConfigured, supabase } from '../lib/supabase';
+import { actingHere, signOutHere } from '../lib/who';
 import { Button, Card, colors, Field, Loading, Muted, Title } from './ui';
 
 /** Shows the login screen until an admin is signed in. */
 export function Gate({ children }: { children: ReactNode }) {
-  const { loading, session, admin } = useAuth();
+  const { loading, session, admin, notice, clearNotice } = useAuth();
+  const [goHome, setGoHome] = useState(false);
+
+  // After switching person, start from the bookings list, not the last person's page.
+  useEffect(() => {
+    if (!goHome) return;
+    setGoHome(false);
+    const t = setTimeout(() => router.replace('/'), 0);
+    return () => clearTimeout(t);
+  }, [goHome]);
   if (!isConfigured) {
     return (
       <Centered>
@@ -21,7 +33,38 @@ export function Gate({ children }: { children: ReactNode }) {
     );
   }
   if (loading) return <Centered><Loading /></Centered>;
-  if (!session) return <Login />;
+  if (!session) return <Login signedOutElsewhere={notice?.kind === 'signed_out'} />;
+  if (notice?.kind === 'switched') {
+    const now = admin?.name ?? (sessionPhone(session.user) || session.user.email || 'another account');
+    return (
+      <Centered>
+        <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+          <Ionicons name="swap-horizontal" size={24} color="#B45309" />
+        </View>
+        <Title>Now signed in as {now}</Title>
+        <Muted>
+          {now} signed in on another tab of this browser{notice.from ? `, so ${notice.from} was signed out here too` : ''}. One browser
+          keeps one Admin login at a time. To use two accounts together, open the second one in a private window or another browser.
+        </Muted>
+        <View style={{ height: 16 }} />
+        <Button
+          label={`Continue as ${now}`}
+          onPress={() => {
+            clearNotice();
+            setGoHome(true);
+          }}
+        />
+        <Button
+          label="Sign out"
+          kind="secondary"
+          onPress={() => {
+            clearNotice();
+            signOutHere();
+          }}
+        />
+      </Centered>
+    );
+  }
   if (!admin) {
     return (
       <Centered>
@@ -31,7 +74,7 @@ export function Gate({ children }: { children: ReactNode }) {
           Repair yet. Ask the owner to add you.
         </Muted>
         <View style={{ height: 16 }} />
-        <Button label="Sign out" kind="secondary" onPress={() => supabase.auth.signOut()} />
+        <Button label="Sign out" kind="secondary" onPress={() => signOutHere()} />
       </Centered>
     );
   }
@@ -48,7 +91,7 @@ function Centered({ children }: { children: ReactNode }) {
   );
 }
 
-function Login() {
+function Login({ signedOutElsewhere }: { signedOutElsewhere?: boolean }) {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -59,15 +102,18 @@ function Login() {
   const login = email.includes('@') ? email.trim() : phoneEmail(tenDigits(email));
   async function signIn() {
     setBusy(true);
+    actingHere();
     if (signup) {
       const problem = await signUp(tenDigits(email), password, name.trim());
       if (problem) {
         setBusy(false);
+        actingHere(false);
         return say('Could not create account', problem);
       }
     }
     const { error } = await supabase.auth.signInWithPassword({ email: login, password });
     setBusy(false);
+    if (error) actingHere(false);
     if (error) say('Could not sign in', errorText(error));
   }
   return (
@@ -79,6 +125,14 @@ function Login() {
           <Text style={{ color: '#C7D6F5', marginTop: 4 }}>Repair bookings, prices and crew</Text>
         </View>
         <Card>
+          {signedOutElsewhere ? (
+            <View style={{ flexDirection: 'row', gap: 8, backgroundColor: '#FEF3C7', borderRadius: 12, padding: 10, marginBottom: 12 }}>
+              <Ionicons name="information-circle" size={18} color="#B45309" />
+              <Text style={{ flex: 1, color: '#92400E', fontSize: 13 }}>
+                You were signed out. This happens when someone signs out in another tab of this browser.
+              </Text>
+            </View>
+          ) : null}
           <GoogleButton />
           {signup ? <Field label="Your name" value={name} onChangeText={setName} /> : null}
           <Field label={signup ? 'Mobile number' : 'Mobile number or email'} value={email} onChangeText={setEmail} autoCapitalize="none" />

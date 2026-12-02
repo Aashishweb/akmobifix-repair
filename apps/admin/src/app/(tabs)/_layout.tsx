@@ -8,7 +8,7 @@ import { INK, type IconName } from '../../components/kit';
 import { colors } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { sessionPhone } from '../../lib/phoneLogin';
-import { supabase } from '../../lib/supabase';
+import { signOutHere } from '../../lib/who';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -79,7 +79,7 @@ function SideBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
         </Text>
         <Pressable
           onPress={async () => {
-            if (await ask('Sign out?', 'You will need to log in again.', 'Sign out', 'Stay')) supabase.auth.signOut();
+            if (await ask('Sign out?', 'You will need to log in again.', 'Sign out', 'Stay')) signOutHere();
           }}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 }}
         >

@@ -15,6 +15,7 @@ import { JOB_SELECT, type Job, type Status } from '../lib/repair';
 import { greeting, look, mapsUrl, task, timing, whatsappUrl } from '../lib/stage';
 import { supabase } from '../lib/supabase';
 import { must, useLoad } from '../lib/useLoad';
+import { signOutHere } from '../lib/who';
 
 const ROLE_ICON: Record<CrewRole, IconName> = { technician: 'construct', rider: 'bicycle', camera: 'videocam' };
 
@@ -173,7 +174,7 @@ export default function Home() {
   const today = new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 
   async function signOut() {
-    if (await ask('Sign out?', 'You will need to log in again to see your jobs.', 'Sign out', 'Stay')) supabase.auth.signOut();
+    if (await ask('Sign out?', 'You will need to log in again to see your jobs.', 'Sign out', 'Stay')) signOutHere();
   }
 
   return (

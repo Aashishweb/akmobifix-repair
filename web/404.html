@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AK Mobifix</title>
+<script>
+// GitHub Pages only knows real files, so a refresh on an app page such as
+// /akmobifix-repair/admin/crew lands here. Open that app and pass the page along;
+// the app's index.html puts the address back before the app starts (see scripts/pages-routing.sh).
+(function () {
+  var l = window.location;
+  var m = l.pathname.match(/^(\/[^/]+\/(customer|staff|admin))(\/.*)?$/);
+  if (!m) { l.replace('/akmobifix-repair/'); return; }
+  l.replace(m[1] + '/?__route=' + encodeURIComponent(l.pathname + l.search) + l.hash);
+})();
+</script>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#07142F;color:#CBD5E1;min-height:100vh;display:flex;align-items:center;justify-content:center}</style>
+</head><body>Opening…</body></html>
