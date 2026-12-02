@@ -87,7 +87,8 @@ export default function Home() {
   const { data } = useLoad(loadCatalog, [], 'catalog');
   const areas = data?.areas.map((a) => a.name) ?? ['Indirapuram', 'Vaishali', 'Ramnagar Extension'];
   const whatsapp = data?.settings.whatsapp || BUSINESS.whatsapp;
-  const fee = data?.settings.visit_fee ?? 99;
+  const fee = Number(data?.settings.visit_fee ?? 99);
+  const freePickup = data ? data.settings.free_pickup : false;
 
   function book() {
     reset();
@@ -139,7 +140,13 @@ export default function Home() {
                   </PressScale>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6, justifyContent: wide ? 'flex-start' : 'center' }}>
                     <Ionicons name="pricetag" size={15} color="#94A3B8" />
-                    <Text style={{ color: '#94A3B8', fontSize: 14 }}>Visit fee only ₹{fee}. Pay for the repair after.</Text>
+                    {freePickup ? (
+                      <Text style={{ color: '#94A3B8', fontSize: 14 }}>
+                        Pickup and drop <Text style={{ textDecorationLine: 'line-through' }}>₹{fee}</Text> <Text style={{ color: '#4ADE80', fontWeight: '900' }}>FREE</Text> (offer). Pay for the repair after.
+                      </Text>
+                    ) : (
+                      <Text style={{ color: '#94A3B8', fontSize: 14 }}>Visit fee only ₹{fee}. Pay for the repair after.</Text>
+                    )}
                   </View>
                 </View>
               </FadeIn>

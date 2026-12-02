@@ -31,8 +31,8 @@ export default function Account() {
       </Card>
       <Card>
         <Title>{BUSINESS.name}</Title>
-        <Muted>Udyam registration: {s?.udyam_no || BUSINESS.udyam}</Muted>
-        <Muted>GSTIN: {s?.gstin || BUSINESS.gstin || 'shown on your bill'}</Muted>
+        {s?.udyam_no ? <Muted>Udyam registration: {s.udyam_no}</Muted> : null}
+        <Muted>GSTIN: {s?.gstin || 'shown on your bill'}</Muted>
         {s?.phone || BUSINESS.phone ? (
           <Pressable onPress={() => Linking.openURL(`tel:${s?.phone || BUSINESS.phone}`)}>
             <Text style={{ color: colors.primary, fontWeight: '700', marginTop: 8 }}>Call {s?.phone || BUSINESS.phone}</Text>

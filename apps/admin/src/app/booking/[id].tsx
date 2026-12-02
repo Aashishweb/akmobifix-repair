@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
@@ -337,7 +337,7 @@ export default function BookingScreen() {
           ))}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5 }}>
             <Text style={{ color: colors.text }}>Pickup and drop</Text>
-            <Text style={{ fontWeight: '700', color: colors.text }}>{rupees(j.visit_fee)}</Text>
+            <Text style={{ fontWeight: '700', color: Number(j.visit_fee) ? colors.text : colors.good }}>{Number(j.visit_fee) ? rupees(j.visit_fee) : 'Free'}</Text>
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.bg, borderRadius: 14, padding: 12, marginTop: 6 }}>
             <View>
@@ -348,8 +348,17 @@ export default function BookingScreen() {
             </View>
             <Text style={{ fontWeight: '900', fontSize: 22, color: colors.text }}>{rupees(j.total)}</Text>
           </View>
+          {j.invoice_no ? <Button label={`GST bill ${j.invoice_no}`} kind="secondary" onPress={() => router.push(`/bill/${j.id}`)} /> : null}
         </>
       )}
+      {j.price_changed_at && j.price_changed_from !== null ? (
+        <View style={{ backgroundColor: '#FEF3C7', borderRadius: 12, padding: 10, marginTop: 8 }}>
+          <Text style={{ color: '#92400E', fontWeight: '800' }}>
+            Rider changed the price at the door: {rupees(j.price_changed_from)} to {rupees(j.total)}
+          </Text>
+          {j.price_change_note ? <Text style={{ color: '#92400E', marginTop: 2 }}>{j.price_change_note}</Text> : null}
+        </View>
+      ) : null}
     </Card>
   );
 

@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
@@ -15,7 +16,7 @@ export default function MyRepairs() {
     return must(
       await supabase
         .from('repair_bookings')
-        .select('id, booking_no, model_text, status, total, created_at')
+        .select('id, booking_no, model_text, status, total, created_at, invoice_no')
         .eq('customer_id', session.user.id)
         .order('created_at', { ascending: false }),
     ) as Booking[];
@@ -51,6 +52,12 @@ export default function MyRepairs() {
             <Muted>
               {b.booking_no} · {shortDate(b.created_at)} · {rupees(b.total)}
             </Muted>
+            {b.invoice_no ? (
+              <Pressable onPress={() => router.push(`/bill/${b.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }} accessibilityRole="button">
+                <Ionicons name="receipt-outline" size={16} color={colors.primary} />
+                <Text style={{ color: colors.primary, fontWeight: '800' }}>GST bill {b.invoice_no}</Text>
+              </Pressable>
+            ) : null}
           </Card>
         </Pressable>
       ))}

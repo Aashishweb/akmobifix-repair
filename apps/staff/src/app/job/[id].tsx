@@ -12,7 +12,7 @@ import { useCrew } from '../../lib/crew';
 import { rupees, shortDate } from '../../lib/format';
 import { addPhoto } from '../../lib/photos';
 import { useSticky } from '../../lib/sticky';
-import { JOB_SELECT, loadCatalog, rpc, STATUS_LABEL, type BookingEvent, type BookingItem, type Job } from '../../lib/repair';
+import { estimate, JOB_SELECT, loadCatalog, rpc, STATUS_LABEL, type BookingEvent, type BookingItem, type Job } from '../../lib/repair';
 import { look, mapsUrl, stageIndex, STAGES, whatsappUrl } from '../../lib/stage';
 import { errorText, mediaUrl, supabase } from '../../lib/supabase';
 import { must, useLoad } from '../../lib/useLoad';
@@ -94,6 +94,9 @@ export default function JobScreen() {
   const [qc, setQc] = useSticky<Record<string, boolean>>(keep && `${keep}-qc`, {});
   const [extra, setExtra] = useState<{ issue: number | null; grade: string | null; price: string; note: string }>({ issue: null, grade: 'local', price: '', note: '' });
   const [showExtra, setShowExtra] = useState(false);
+  // Rider's new price list at the door, before pickup (null = closed).
+  const [reprice, setReprice] = useState<{ issue_id: number; grade: string | null; price: string }[] | null>(null);
+  const [why, setWhy] = useState('');
 
   const { data, reload } = useLoad(async () => {
     const [j, items, events, cat] = await Promise.all([
@@ -127,6 +130,18 @@ export default function JobScreen() {
   const damage = Object.entries(j.condition).filter(([, v]) => v);
   const qcDone = QC.filter((q) => qc[q]).length;
   const extraIssue = cat.issues.find((i) => i.id === extra.issue);
+  const repriceTotal = (reprice ?? []).reduce((sum, l) => sum + (Number(l.price) || 0), 0) + Number(j.visit_fee);
+
+  // Suggested price for one line from the price list for this model.
+  async function suggest(idx: number, issueId: number, grade: string | null) {
+    try {
+      const e = await estimate(j.model_id, [{ issue_id: issueId, grade }]);
+      const p = e.items[0]?.price;
+      if (p) setReprice((rows) => rows && rows.map((r, n) => (n === idx && r.issue_id === issueId && r.grade === grade ? { ...r, price: String(Number(p)) } : r)));
+    } catch {
+      // The rider types the price instead.
+    }
+  }
 
   async function act(fn: () => Promise<void>, after?: () => void) {
     setBusy(true);
@@ -340,6 +355,115 @@ export default function JobScreen() {
       </FadeIn>
 
       <FadeIn delay={80} from={12}>{nextStep()}</FadeIn>
+
+      {isRider && j.status === 'confirmed' && j.rider_id === me ? (
+        <Card>
+          <Pressable
+            onPress={() => {
+              if (reprice) return setReprice(null);
+              setReprice(items.filter((i) => i.approved !== false).map((i) => ({ issue_id: i.issue_id, grade: i.grade, price: String(Number(i.price) || '') })));
+              setWhy('');
+            }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
+            accessibilityRole="button"
+          >
+            <View style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="pricetag" size={18} color="#B45309" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: '900', fontSize: 16, color: colors.text }}>Price different after checking?</Text>
+              <Muted>Change the repairs or price before pickup. The customer sees it in their app.</Muted>
+            </View>
+            <Ionicons name={reprice ? 'chevron-up' : 'chevron-down'} size={20} color={colors.muted} />
+          </Pressable>
+          {reprice ? (
+            <>
+              {reprice.map((l, idx) => {
+                const iss = cat.issues.find((i) => i.id === l.issue_id);
+                return (
+                  <View key={`${l.issue_id}-${idx}`} style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 10, marginTop: 10 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Text style={{ flex: 1, fontWeight: '800', color: colors.text }}>{iss?.name ?? 'Repair'}</Text>
+                      <Text style={{ color: colors.muted, fontWeight: '700' }}>₹</Text>
+                      <TextInput
+                        value={l.price}
+                        onChangeText={(v) => setReprice(reprice.map((r, n) => (n === idx ? { ...r, price: v.replace(/\D/g, '') } : r)))}
+                        keyboardType="number-pad"
+                        accessibilityLabel={`Price for ${iss?.name ?? 'repair'}`}
+                        style={[styles.input, { width: 96, paddingVertical: 6, marginBottom: 0 }]}
+                      />
+                      <Pressable onPress={() => setReprice(reprice.filter((_, n) => n !== idx))} accessibilityRole="button" accessibilityLabel={`Remove ${iss?.name ?? 'repair'}`} style={{ padding: 4 }}>
+                        <Ionicons name="trash-outline" size={20} color={colors.bad} />
+                      </Pressable>
+                    </View>
+                    {iss?.has_grades ? (
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
+                        {cat.grades.map((g) => (
+                          <Chip
+                            key={g.code}
+                            label={g.name}
+                            active={(l.grade ?? 'local') === g.code}
+                            onPress={() => {
+                              setReprice(reprice.map((r, n) => (n === idx ? { ...r, grade: g.code } : r)));
+                              suggest(idx, l.issue_id, g.code);
+                            }}
+                          />
+                        ))}
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              })}
+              <Text style={[styles.label, { marginTop: 12 }]}>Add a repair</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                {cat.issues
+                  .filter((i) => !reprice.some((r) => r.issue_id === i.id))
+                  .map((i) => (
+                    <Chip
+                      key={i.id}
+                      label={`+ ${i.name}`}
+                      onPress={() => {
+                        const grade = i.has_grades ? 'local' : null;
+                        setReprice([...reprice, { issue_id: i.id, grade, price: '' }]);
+                        suggest(reprice.length, i.id, grade);
+                      }}
+                    />
+                  ))}
+              </View>
+              <Text style={styles.label}>Why is the price changing? (customer sees this)</Text>
+              <TextInput value={why} onChangeText={setWhy} placeholder="e.g. Frame is also bent, needs the original screen" placeholderTextColor={colors.muted} style={[styles.input, { marginBottom: 8 }]} />
+              <Line label={`New total (was ${rupees(j.total)})`} value={rupees(repriceTotal)} strong />
+              <Button
+                label="Send new price to customer"
+                busy={busy}
+                disabled={!reprice.length || !why.trim() || reprice.some((l) => !(Number(l.price) > 0))}
+                onPress={() =>
+                  act(
+                    () => rpc('repair_doorstep_price', {
+                      p_booking: jobId,
+                      p_items: reprice.map((l) => ({ issue_id: l.issue_id, grade: cat.issues.find((i) => i.id === l.issue_id)?.has_grades ? l.grade ?? 'local' : null, price: Number(l.price) })),
+                      p_note: why.trim(),
+                    }),
+                    () => {
+                      setReprice(null);
+                      setWhy('');
+                      alert('New price sent', 'Ask the customer to check it in their app. Take the pickup code only if they agree.');
+                    },
+                  )
+                }
+              />
+              {reprice.some((l) => !(Number(l.price) > 0)) ? <Hint text="Enter a price for every repair." /> : !why.trim() ? <Hint text="Write why the price is changing." /> : null}
+            </>
+          ) : null}
+          {j.price_changed_at && !reprice ? (
+            <View style={{ backgroundColor: '#FEF3C7', borderRadius: 12, padding: 10, marginTop: 10 }}>
+              <Text style={{ color: '#92400E', fontWeight: '800' }}>
+                Price changed from {rupees(j.price_changed_from)} to {rupees(j.total)}. The customer must agree before giving the pickup code.
+              </Text>
+            </View>
+          ) : null}
+        </Card>
+      ) : null}
 
       {isTech && j.status === 'on_bench' && mine ? (
         <Card>

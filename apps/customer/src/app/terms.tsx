@@ -5,7 +5,9 @@ const SECTIONS: { title: string; body: string[] }[] = [
   {
     title: 'Price',
     body: [
-      'The price you see is the price you pay, GST included. If the technician finds another fault, we ask you in the app before doing anything extra.',
+      'Prices in the app are estimates for your phone model, GST included. Our rider checks the phone at your door and confirms the final price before taking it. If it changes, you see the new price in the app and give the pickup code only if you agree.',
+      'If the technician finds another fault on the bench, we ask you in the app before doing anything extra.',
+      'You get a GST bill in the app when your phone is delivered.',
       'If you cancel after the phone is opened, only the doorstep visit fee is charged.',
     ],
   },

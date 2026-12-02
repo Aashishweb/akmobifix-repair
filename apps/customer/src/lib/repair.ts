@@ -4,10 +4,11 @@ import { supabase } from './supabase';
 export const BUSINESS = {
   name: 'AK Mobifix',
   tagline: 'Phone repair at your doorstep',
-  whatsapp: '', // e.g. '919876543210' (country code, no +)
-  phone: '', // e.g. '+919876543210'
-  udyam: 'UDYAM-XX-00-0000000', // Udyam registration number
-  gstin: '', // GST number
+  // Used when Admin > Settings has no number yet.
+  whatsapp: '919211269021',
+  phone: '+919211269021',
+  udyam: '', // Udyam and GSTIN come from Admin > Settings
+  gstin: '',
 };
 
 export interface Brand { id: number; name: string; sort_order: number }
@@ -15,10 +16,25 @@ export interface Model { id: number; brand_id: number; name: string; sort_order:
 export interface Issue { id: number; code: string; name: string; icon: string; has_grades: boolean; sort_order: number }
 export interface Grade { code: string; name: string; blurb: string; warranty_days: number; sort_order: number }
 export interface Area { id: number; name: string; pincodes: string[]; active: boolean }
-export interface Settings { visit_fee: number; whatsapp: string | null; phone: string | null; gstin: string | null; udyam_no: string | null }
+export interface Settings {
+  visit_fee: number;
+  free_pickup: boolean;
+  whatsapp: string | null;
+  phone: string | null;
+  gstin: string | null;
+  udyam_no: string | null;
+  address: string | null;
+}
 
 export interface EstimateLine { issue_id: number; name: string; grade: string | null; price: number | null }
-export interface Estimate { items: EstimateLine[]; visit_fee: number; total: number; needs_check: boolean }
+export interface Estimate {
+  items: EstimateLine[];
+  visit_fee: number; // what the customer pays (0 during the free pickup offer)
+  visit_fee_regular: number; // the normal fee, shown crossed out during the offer
+  free_pickup: boolean;
+  total: number;
+  needs_check: boolean;
+}
 
 export type Status =
   | 'booked' | 'quoted' | 'confirmed' | 'picked_up' | 'on_bench' | 'awaiting_approval'
@@ -29,6 +45,7 @@ export interface Booking {
   booking_no: string;
   customer_name: string;
   customer_phone: string;
+  model_id: number | null;
   model_text: string;
   description: string | null;
   condition: Record<string, boolean>;
@@ -40,9 +57,15 @@ export interface Booking {
   visit_fee: number;
   total: number;
   payment_status: string;
+  payment_method: string | null;
   live_at: string | null;
   delivered_at: string | null;
   created_at: string;
+  invoice_no: string | null;
+  invoice_at: string | null;
+  price_changed_from: number | null;
+  price_changed_at: string | null;
+  price_change_note: string | null;
 }
 export interface BookingItem {
   id: number; issue_id: number; grade: string | null; price: number; approved: boolean | null;
@@ -87,7 +110,7 @@ export function loadCatalog() {
         supabase.from('repair_issues').select('*').eq('active', true).order('sort_order'),
         supabase.from('repair_grades').select('*').order('sort_order'),
         supabase.from('repair_areas').select('*').eq('active', true).order('sort_order'),
-        supabase.from('repair_settings').select('visit_fee, whatsapp, phone, gstin, udyam_no').eq('id', 1).single(),
+        supabase.from('repair_settings').select('visit_fee, free_pickup, whatsapp, phone, gstin, udyam_no, address').eq('id', 1).single(),
       ]);
       if (i.error || g.error || a.error || s.error) throw i.error ?? g.error ?? a.error ?? s.error;
       return { issues: i.data as Issue[], grades: g.data as Grade[], areas: a.data as Area[], settings: s.data as Settings };
